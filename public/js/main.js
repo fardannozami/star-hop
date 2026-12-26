@@ -3,21 +3,21 @@ import { World } from './world.js'; import { Actor } from './actor.js'; import {
 import qrcode from '/vendor/qr/dist/qrcode.mjs';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const TX = {
-  en: { name: 'Your runner\'s name', who: 'Who is running?', girl: 'Play as the girl', boy: 'Play as the boy', solo: 'Just me', mama: 'With Mama', hijab: 'With Mama', papa: 'With Papa', friendgirl: 'With a friend', friendboy: 'With a friend', pname: 'And their name', voice: 'Big sister speaks', camera: 'Camera', laptop: 'This laptop', phone: 'A phone', pace: 'Pace', gentle: 'Gentle, age 3 to 4', quick: 'Faster, age 5 and up', len: 'Run length', short: '2 minutes', long: '4 minutes', start: 'Start running', needname: 'Type a name first, so big sister knows who to cheer for.',
+  en: { name: 'Your runner\'s name', who: 'Who is running?', girl: 'Play as the girl', boy: 'Play as the boy', solo: 'Just me', mama: 'With Mama', hijab: 'With Mama', papa: 'With Papa', friendgirl: 'With a friend', friendboy: 'With a friend', pname: 'And their name', voice: 'Big sister speaks', camera: 'Camera', auto: 'Default camera', phone: 'Phone over wifi (QR code)', scan: 'Find other cameras...', off: n => `${n} (not connected)`, pace: 'Pace', gentle: 'Gentle, age 3 to 4', quick: 'Faster, age 5 and up', len: 'Run length', short: '2 minutes', long: '4 minutes', start: 'Start running', needname: 'Type a name first, so big sister knows who to cheer for.',
     nokey: 'Big sister has no voice yet: add your ElevenLabs key to the .env file and restart. Until then her words show on screen.', vready: 'Big sister is ready and knows the names.', vprog: (a, b) => `Big sister is practising: ${a} of ${b}`, verr: e => `Big sister's voice stopped: ${e}. Her words will show on screen.`,
     opening: 'Opening the camera', model: 'Learning to see you move', none: 'Stand in front of the camera', two: 'I see one. Bring your running buddy in too!', back: 'Take a big step back', close: 'Come a little closer', hands: 'Hands up high to start!', kb: 'Play with the keyboard instead', kbon: 'Keyboard: arrows to move, up to jump, hold space to run, H for hands up. Player two: A, D, W.', now: 'Start now', leave: 'Back to setup',
-    denied: 'Chrome is blocking the camera. Click the camera icon in the address bar, allow it, then press Start running again.', nocam: 'No camera found. Plug one in, or choose "A phone" as the camera.', busy: 'Another app is using the camera. Close it, then press Start running again.', camerr: e => `The camera did not start: ${e}`, lost: 'The camera stopped. Go back to setup and start it again.', nolan: 'This laptop is not on wifi, so a phone cannot reach it. Connect it, then try again.', nowebgl: 'This browser cannot draw 3D. Turn on hardware acceleration in Chrome settings, then reload.',
+    denied: 'The browser is blocking the camera. Click the camera icon in the address bar, allow it, then press Start running again.', nocam: 'No camera found. Plug one in, or choose "Phone over wifi" as the camera.', gone: n => `"${n}" is not connected. If it comes from scrcpy or DroidCam, start that first, or choose another camera.`, busy: 'Another app is using the camera. Close it, then press Start running again.', camerr: e => `The camera did not start: ${e}`, lost: 'The camera stopped. Go back to setup and start it again.', nolan: 'This laptop is not on wifi, so a phone cannot reach it. Connect it, then try again.', nowebgl: 'This browser cannot draw 3D. Turn on hardware acceleration in the browser settings, then reload.',
     phoneT: 'Scan with your phone', phoneP: 'Use the same wifi as this laptop. The phone will warn that the page is not private: that is expected, because it is your own laptop. Choose "Advanced", then "Proceed".',
     jump: 'Jump!', left: 'This way!', right: 'This way!', reach: 'Hands up!', run: 'Run!', fin: n => `${n} did it!`, fin2: (a, b) => `${a} and ${b} did it!`, stars: 'stars', jumps: 'jumps', steps: 'steps', again: 'Hands up to run again!', paused: 'Taking a break', resume: 'Keep running' },
-  id: { name: 'Nama pelarinya', who: 'Siapa yang lari?', girl: 'Pakai karakter perempuan', boy: 'Pakai karakter laki-laki', solo: 'Sendiri', mama: 'Sama Mama', hijab: 'Sama Mama', papa: 'Sama Papa', friendgirl: 'Sama teman', friendboy: 'Sama teman', pname: 'Nama temannya', voice: 'Bahasa Kakak', camera: 'Kamera', laptop: 'Laptop ini', phone: 'HP', pace: 'Kecepatan', gentle: 'Santai, 3-4 tahun', quick: 'Cepat, 5+ tahun', len: 'Lama lari', short: '2 menit', long: '4 menit', start: 'Mulai lari', needname: 'Isi namanya dulu, supaya Kakak tahu siapa yang disemangati.',
+  id: { name: 'Nama pelarinya', who: 'Siapa yang lari?', girl: 'Pakai karakter perempuan', boy: 'Pakai karakter laki-laki', solo: 'Sendiri', mama: 'Sama Mama', hijab: 'Sama Mama', papa: 'Sama Papa', friendgirl: 'Sama teman', friendboy: 'Sama teman', pname: 'Nama temannya', voice: 'Bahasa Kakak', camera: 'Kamera', auto: 'Kamera bawaan', phone: 'HP lewat wifi (kode QR)', scan: 'Cari kamera lain...', off: n => `${n} (tidak tersambung)`, pace: 'Kecepatan', gentle: 'Santai, 3-4 tahun', quick: 'Cepat, 5+ tahun', len: 'Lama lari', short: '2 menit', long: '4 menit', start: 'Mulai lari', needname: 'Isi namanya dulu, supaya Kakak tahu siapa yang disemangati.',
     nokey: 'Kakak belum punya suara: isi kunci ElevenLabs di file .env lalu nyalakan ulang. Sementara ini kata-katanya tampil di layar.', vready: 'Kakak sudah siap dan hafal namanya.', vprog: (a, b) => `Kakak sedang latihan: ${a} dari ${b}`, verr: e => `Suara Kakak berhenti: ${e}. Kata-katanya tampil di layar.`,
     opening: 'Membuka kamera', model: 'Belajar melihat gerakanmu', none: 'Berdiri di depan kamera', two: 'Baru kelihatan satu. Ajak temannya masuk!', back: 'Mundur satu langkah besar', close: 'Maju sedikit', hands: 'Angkat tangan untuk mulai!', kb: 'Main pakai keyboard saja', kbon: 'Keyboard: panah untuk geser, atas untuk lompat, tahan spasi untuk lari, H untuk angkat tangan. Pemain dua: A, D, W.', now: 'Mulai sekarang', leave: 'Kembali ke awal',
-    denied: 'Chrome memblokir kamera. Klik ikon kamera di kolom alamat, izinkan, lalu tekan Mulai lari lagi.', nocam: 'Kamera tidak ditemukan. Pasang kamera, atau pilih "HP" sebagai kamera.', busy: 'Kamera sedang dipakai aplikasi lain. Tutup dulu, lalu tekan Mulai lari lagi.', camerr: e => `Kamera tidak menyala: ${e}`, lost: 'Kamera berhenti. Kembali ke awal lalu nyalakan lagi.', nolan: 'Laptop ini belum tersambung wifi, jadi HP tidak bisa masuk. Sambungkan dulu, lalu coba lagi.', nowebgl: 'Browser ini tidak bisa menggambar 3D. Nyalakan hardware acceleration di setelan Chrome, lalu muat ulang.',
+    denied: 'Browser memblokir kamera. Klik ikon kamera di kolom alamat, izinkan, lalu tekan Mulai lari lagi.', nocam: 'Kamera tidak ditemukan. Pasang kamera, atau pilih "HP lewat wifi" sebagai kamera.', gone: n => `"${n}" tidak tersambung. Kalau dari scrcpy atau DroidCam, nyalakan dulu, atau pilih kamera lain.`, busy: 'Kamera sedang dipakai aplikasi lain. Tutup dulu, lalu tekan Mulai lari lagi.', camerr: e => `Kamera tidak menyala: ${e}`, lost: 'Kamera berhenti. Kembali ke awal lalu nyalakan lagi.', nolan: 'Laptop ini belum tersambung wifi, jadi HP tidak bisa masuk. Sambungkan dulu, lalu coba lagi.', nowebgl: 'Browser ini tidak bisa menggambar 3D. Nyalakan hardware acceleration di setelan browser, lalu muat ulang.',
     phoneT: 'Pindai pakai HP', phoneP: 'Pakai wifi yang sama dengan laptop ini. HP akan memperingatkan halamannya tidak privat: itu wajar, karena ini laptopmu sendiri. Pilih "Lanjutan", lalu "Lanjutkan".',
     jump: 'Lompat!', left: 'Ke sini!', right: 'Ke sini!', reach: 'Angkat tangan!', run: 'Lari!', fin: n => `${n} berhasil!`, fin2: (a, b) => `${a} dan ${b} berhasil!`, stars: 'bintang', jumps: 'lompatan', steps: 'langkah', again: 'Angkat tangan untuk lari lagi!', paused: 'Istirahat dulu', resume: 'Lanjut lari' },
 };
 const KEY = 'star-hop', saved = (() => { try { return JSON.parse(localStorage[KEY]); } catch { return null; } })();
-const cfg = { name: '', who: 'solo', hero: 'girl', pname: '', lang: navigator.language.startsWith('id') ? 'id' : 'en', cam: 'laptop', pace: 'gentle', len: '2', ...saved };
+const cfg = { name: '', who: 'solo', hero: 'girl', pname: '', lang: navigator.language.startsWith('id') ? 'id' : 'en', cam: 'laptop', camName: '', pace: 'gentle', len: '2', ...saved };
 const tx = (k, ...a) => { const v = TX[cfg.lang][k]; return typeof v === 'function' ? v(...a) : v; };
 const save = () => { try { localStorage[KEY] = JSON.stringify(cfg); } catch {} };
 
@@ -35,9 +35,30 @@ sound.onsay = (t, d) => { const e = $('#say'); e.textContent = t; e.classList.ad
 function labels() {
   document.documentElement.lang = cfg.lang; $$('[data-t]').forEach(e => e.textContent = tx(e.dataset.t)); $$('[data-who]').forEach(e => { e.querySelector('span').textContent = tx(e.dataset.who); e.setAttribute('aria-pressed', cfg.who === e.dataset.who); });
   $$('[data-hero]').forEach(e => { e.setAttribute('aria-label', tx(e.dataset.hero)); e.setAttribute('aria-pressed', cfg.hero === e.dataset.hero); }); $$('[data-who]').forEach(e => { const src = thumbs[e.dataset.who === 'solo' ? cfg.hero : e.dataset.who]; if (src) e.querySelector('img').src = src; }); if (thumbs[cfg.hero]) $('#track i').style.backgroundImage = `url(${thumbs[cfg.hero]})`;
-  $$('.seg button').forEach(b => b.setAttribute('aria-pressed', cfg[b.parentElement.dataset.k] === b.dataset.v)); $('#pnameRow').hidden = cfg.who === 'solo'; $('#name').value = cfg.name; $('#pname').value = cfg.pname; note();
+  $$('.seg button').forEach(b => b.setAttribute('aria-pressed', cfg[b.parentElement.dataset.k] === b.dataset.v)); $('#pnameRow').hidden = cfg.who === 'solo'; $('#name').value = cfg.name; $('#pname').value = cfg.pname; camOptions(); note();
 }
 function note() { const e = $('#vnote'); e.textContent = !voice ? '' : voice.p ? tx('vprog', ...voice.p) : voice.ok ? tx('vready') : voice.reason === 'nokey' ? tx('nokey') : tx('verr', voice.reason); $('#vnote2').textContent = voice?.p ? e.textContent : ''; }
+// camera list: value is 'laptop' (whatever the browser prefers), 'phone' (QR code) or 'dev:<id>' for one exact camera
+const short = l => l.replace(/\s*\([^()]*\)\s*$/, '') || l; let cams = [];
+const devId = () => cfg.cam.startsWith('dev:') ? cfg.cam.slice(4) : undefined;
+async function cameras(ask) {
+  try { const l = await cam.devices(ask); if (l.length) cams = l; }   // Firefox hides names again once the camera is off: keep the ones we know
+   catch (e) { $('#err').textContent = camError(e); }
+  if (devId() && !cams.some(d => d.deviceId === devId())) { const same = cams.find(d => short(d.label) === cfg.camName); if (same) { cfg.cam = 'dev:' + same.deviceId; save(); } }   // ids can change, names stay
+  camOptions();
+}
+function camOptions() {
+  const names = cams.map(d => short(d.label)), o = [['laptop', tx('auto')], ...cams.map((d, i) => ['dev:' + d.deviceId, names.indexOf(names[i]) === names.lastIndexOf(names[i]) ? names[i] : d.label])];
+  if (devId() && !cams.some(d => d.deviceId === devId())) o.push([cfg.cam, cams.length ? tx('off', cfg.camName) : cfg.camName]);
+  o.push(['phone', tx('phone')]); if (!cams.length) o.push(['scan', tx('scan')]);
+  $('#cam').replaceChildren(...o.map(([v, t]) => new Option(t, v))); $('#cam').value = cfg.cam;
+}
+$('#cam').onchange = async e => {
+  $('#err').textContent = ''; const v = e.target.value; if (v === 'scan') { e.target.value = cfg.cam; return cameras(true); }
+  cfg.cam = v; const d = cams.find(d => 'dev:' + d.deviceId === v); cfg.camName = d ? short(d.label) : v.startsWith('dev:') ? cfg.camName : ''; save(); e.target.blur();
+};
+navigator.mediaDevices?.addEventListener('devicechange', () => cameras());
+const camError = e => e.name === 'NotAllowedError' ? tx('denied') : e.name === 'OverconstrainedError' && devId() ? tx('gone', cfg.camName) : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? tx('nocam') : e.name === 'NotReadableError' ? tx('busy') : e.message === 'nolan' ? tx('nolan') : tx('camerr', e.message);
 function cast() {
   actors.forEach(a => world.scene.remove(a.g)); actors = [cfg.hero, ...(cfg.who === 'solo' ? [] : [cfg.who])].map(n => { const a = new Actor(world.people[n]); a.kind = n; world.scene.add(a.g); return a; });
 }
@@ -63,8 +84,8 @@ async function begin() {
   sound.prepare(cfg.lang, cfg.name.trim(), duo ? cfg.pname.trim() : '', (a, b) => { voice = { p: [a, b] }; note(); }).then(r => { if (r.stale) return; voice = r; note(); greet(); }).catch(e => { voice = { ok: false, reason: e.message }; note(); greet(); });
   try {
     if (cfg.cam === 'phone') { if (cam.source !== 'phone' || !cam.live) { abort = new AbortController(); $('#phone').hidden = false; const ok = await cam.phone(us => { const q = qrcode(0, 'M'); q.addData(us[0]); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); $('#url').textContent = us[0].split('/?')[0] + '/?c=' + us[0].split('c=')[1]; }, abort.signal); $('#phone').hidden = true; greet(); if (!ok) { busy = false; return; } } }
-    else if (cam.source !== 'laptop' || !cam.live) { setTimeout(() => { if (cam.stream && !cam.ready) $('#hint').textContent = tx('model'); }, 1500); await cam.laptop(); }
-  } catch (e) { if (!kb) console.warn(e); $('#phone').hidden = true; if (screen === 'stand' && !kb) { back(); $('#err').textContent = e.name === 'NotAllowedError' ? tx('denied') : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? tx('nocam') : e.name === 'NotReadableError' ? tx('busy') : e.message === 'nolan' ? tx('nolan') : tx('camerr', e.message); } }
+    else if (cam.source !== 'laptop' || !cam.live || cam.device !== devId()) { setTimeout(() => { if (cam.stream && !cam.ready) $('#hint').textContent = tx('model'); }, 1500); await cam.laptop(devId()); cameras(); }
+  } catch (e) { if (!kb) console.warn(e); $('#phone').hidden = true; if (screen === 'stand' && !kb) { back(); $('#err').textContent = camError(e); } }
   busy = false; if (screen === 'setup' && !kb) cam.stop();
 }
 cam.onlost = () => { cam.live = false; if (screen === 'run' || screen === 'stand') { $('#say').textContent = tx('lost'); $('#say').classList.add('on'); } };
@@ -114,7 +135,7 @@ $('#resume').onclick = () => { document.documentElement.requestFullscreen?.().ca
 document.addEventListener('visibilitychange', () => document.hidden && screen === 'run' && pause(true));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && screen === 'run') pause(true); });
 addEventListener('keydown', e => {
-  if (e.target.matches('input')) return; keys[e.code] = true; if (e.repeat) return;
+  if (e.target.matches('input, select')) return; keys[e.code] = true; if (e.repeat) return;
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (e.code === 'Escape' && screen === 'run') pause(!paused); if (e.code === 'KeyV') document.body.classList.toggle('nocam'); if (e.code === 'KeyC') tracker.movers.forEach(m => m.calibrate());
   if (!kb) return; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && !e.target.matches('button')) e.preventDefault();
   if (screen === 'stand' && e.code === 'KeyH') return countdown(); if (screen === 'done' && e.code === 'KeyH') return countdown();
@@ -136,7 +157,7 @@ function frame(ms) {
 }
 (async () => {
   try { world = new World($('#gl')); } catch (e) { console.error(e); $('#loading').textContent = tx('nowebgl'); return; }
-  await world.load(f => $('#loading i').style.setProperty('--f', f)); game = new Game(world, sound, hud); game.onfinish = () => setTimeout(() => screen === 'run' && finished(), 1600); portraits(); cast(); labels(); resize(); addEventListener('resize', resize); show('setup'); requestAnimationFrame(frame); if (!cfg.name) $('#name').focus();
+  await world.load(f => $('#loading i').style.setProperty('--f', f)); game = new Game(world, sound, hud); game.onfinish = () => setTimeout(() => screen === 'run' && finished(), 1600); portraits(); cast(); labels(); cameras(); resize(); addEventListener('resize', resize); show('setup'); requestAnimationFrame(frame); if (!cfg.name) $('#name').focus();
   const st = await (await fetch('/api/voice/status')).json(); if (!st.hasKey) { voice = { ok: false, reason: 'nokey' }; note(); }
   window.__rr = { actors: () => actors, game, tracker, world, sound, cam, cfg, stats: () => ({ screen, ft, q, pose: cam.ms, kind: cam.kind }) };
 })();

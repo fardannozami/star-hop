@@ -9,9 +9,15 @@ export class Camera {
   async laptop(deviceId) {
     this.stop();
     const v = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }; if (deviceId) v.deviceId = { exact: deviceId };
-    await this.use(await navigator.mediaDevices.getUserMedia({ video: v, audio: false })); this.source = 'laptop';
+    await this.use(await navigator.mediaDevices.getUserMedia({ video: v, audio: false })); this.source = 'laptop'; this.device = deviceId;
   }
-  async devices() { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); }
+  /** Cameras on this laptop, virtual ones (scrcpy, DroidCam) included. Browsers hide their names until the camera is allowed; ask = request that now. */
+  async devices(ask) {
+    if (!navigator.mediaDevices) return [];
+    const list = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); let l = await list();
+    if (ask && !l.some(d => d.label)) { const s = await navigator.mediaDevices.getUserMedia({ video: true }); l = await list(); s.getTracks().forEach(t => t.stop()); }
+    return l.filter(d => d.deviceId && d.label);
+  }
   /** Phone as camera: shows an address, waits for the phone, then streams over home wifi directly. */
   async phone(onUrl, signal) {
     const r = await (await fetch('/api/phone/new')).json(); if (!r.ready || !r.urls.length) throw new Error('nolan');
