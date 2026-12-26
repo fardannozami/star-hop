@@ -1,0 +1,32 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "ribbon-run",
+      "dependencies": {
+        "@fontsource/m-plus-rounded-1c": "^6.0.0",
+        "@fontsource/mochiy-pop-one": "^6.0.0",
+        "@mediapipe/tasks-vision": "^1.5.0",
+        "qrcode-generator": "^2.0.4",
+        "three": "^0.188.0",
+      },
+      "devDependencies": {
+        "playwright-core": "^1.66.1",
+      },
+    },
+  },
+  "packages": {
+    "@fontsource/m-plus-rounded-1c": ["@fontsource/m-plus-rounded-1c@6.0.0", "", {}, "sha512-xrjGJXlr1VOwpDzGngr1b7aeNOyBcZcWIj9O+PFk5kpi1g2rBBKJcU3w+cT0KZHW3C9UBKqypnFPmBbDlhOBWA=="],
+
+    "@fontsource/mochiy-pop-one": ["@fontsource/mochiy-pop-one@6.0.0", "", {}, "sha512-IRM8ujjpGhONmcuuiXRoIsPAa7MiIftgIGXc2ATNE0PBOn/XIeUu+AFuzTsh5T3sLZXyVN1NlEX/w2A+V/YINg=="],
+
+    "@mediapipe/tasks-vision": ["@mediapipe/tasks-vision@1.5.0", "", {}, "sha512-xO/MMBsBGxJAdFMWOh4B95tPC4sP1p7qIYL3M3Is69r/h7/Vc0dfYAj4+MQRXQDG8TwwPzflgldiH/2FGrX6EQ=="],
+
+    "playwright-core": ["playwright-core@1.66.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg=="],
+
+    "qrcode-generator": ["qrcode-generator@2.0.4", "", {}, "sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g=="],
+
+    "three": ["three@0.188.0", "", {}, "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg=="],
+  }
+}

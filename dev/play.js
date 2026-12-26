@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core'; import { exe, args } from './shot.js';
+const S=process.argv[2], who=process.argv[3]||'solo', lang=process.argv[4]||'en'; const b=await chromium.launch({executablePath:exe,args}); const p=await b.newPage({viewport:{width:1920,height:1080}});
+p.on('console',m=>['error','warning'].includes(m.type())&&console.log(m.type(),m.text().slice(0,300))); p.on('pageerror',e=>console.log('PAGEERR',e.stack));
+setTimeout(()=>{console.log("TOO LONG");process.exit(1)},55000);
+await p.goto('http://localhost:4321/'); await p.waitForFunction(()=>document.body.dataset.screen==='setup',null,{timeout:30000}); await p.click(`[data-v=${lang}]`); await p.fill('#name','Raka'); await p.click('[data-hero=boy]'); await p.click(`[data-who=${who}]`); await p.waitForTimeout(1200); await p.screenshot({path:`${S}/${who}-1setup.png`});
+await p.click('.go'); await p.waitForTimeout(400); await p.click('#kb'); await p.waitForTimeout(700); await p.keyboard.press('KeyH'); await p.waitForTimeout(2900); await p.keyboard.down('Space');
+const snap=(n)=>p.screenshot({path:`${S}/${who}-${n}.png`}); const wait=(f)=>p.waitForFunction(f,null,{timeout:12000,polling:30});
+await wait(()=>__rr.game.items.some(q=>q.k==='jump'&&q.z>-9)); await snap('2cue'); await wait(()=>__rr.game.items.some(q=>q.k==='jump'&&q.z>-3)); await p.keyboard.press('ArrowUp'); if(who!=='solo')await p.keyboard.press('KeyW'); await p.waitForTimeout(260); await snap('3jump');
+await wait(()=>__rr.game.items.some(q=>q.k==='side'&&q.z>-8)); await snap('4side'); await wait(()=>__rr.game.items.some(q=>q.k==='reach'&&q.z>-6)); await snap('5reach'); await p.keyboard.down('KeyH'); await p.waitForTimeout(350); await snap('6pop'); await p.keyboard.up('KeyH');
+console.log('mid',JSON.stringify(await p.evaluate(()=>({...__rr.stats(),d:__rr.game.dist,tot:__rr.game.total,stars:__rr.game.stars,hits:__rr.game.players.map(p=>p.hits),tri:__rr.world.r.info.render.triangles,calls:__rr.world.r.info.render.calls}))));
+await p.evaluate(()=>{const g=__rr.game,j=g.total-60-g.dist;g.dist+=j;g.plan=[];g.items=g.items.filter(q=>{if(q.k==='castle'){q.z+=j;return true}g.w.scene.remove(q.o);return false})}); await p.waitForTimeout(3000); await snap('7castle');
+await wait(()=>document.body.dataset.screen==='done'); await p.waitForTimeout(2500); await snap('8done'); await p.keyboard.up('Space'); await b.close(); process.exit(0);

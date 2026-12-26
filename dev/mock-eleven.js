@@ -1,0 +1,5 @@
+// Stand-in for ElevenLabs: checks requests, returns a short tone. Usage: bun dev/mock-eleven.js
+let n=0,peak=0,cur=0; const tone=await Bun.$`ffmpeg -v error -f lavfi -i sine=440:d=1.2 -f mp3 -`.quiet().then(r=>r.stdout);
+Bun.serve({port:4399,hostname:'127.0.0.1',async fetch(q){const u=new URL(q.url);if(u.pathname==='/log')return Response.json({n,peak});if(q.headers.get('xi-api-key')!=='test')return Response.json({detail:{message:'bad key'}},{status:401});
+if(u.pathname==='/v2/voices')return Response.json({voices:[{voice_id:'man',name:'Man',labels:{gender:'male',age:'young'}},{voice_id:'sis',name:'Sis',labels:{gender:'female',age:'young'},description:'playful warm'},{voice_id:'old',name:'Old',labels:{gender:'female',age:'old'}}]});
+if(u.pathname==='/v1/text-to-speech/sis'){const b=await q.json();if(b.model_id!=='eleven_v4'||!b.text.includes('['))return new Response('',{status:422});if(n===2){n++;return new Response('',{status:429})}n++;cur++;peak=Math.max(peak,cur);await Bun.sleep(60);cur--;return new Response(tone)}return new Response('',{status:404})}});

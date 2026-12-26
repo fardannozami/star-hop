@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Star Hop camera</title>
+<style>body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:18px;padding:20px;box-sizing:border-box;background:#dcefff;color:#17375c;font:600 19px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;text-align:center}video{width:100%;max-height:52dvh;border-radius:28px;background:#bfe0fb;object-fit:contain}button{font:inherit;font-size:22px;border:0;border-radius:99px;padding:18px 34px;background:#1c69bd;color:#fff}p{margin:0;text-wrap:balance}[hidden]{display:none}</style>
+<video id="v" playsinline muted hidden></video><p id="m">This phone will be the camera for Star Hop. The video goes straight to your laptop over wifi.</p><button id="b">Use this phone as the camera</button><button id="f" hidden>Switch front / back camera</button>
+<script type="module">
+const $=i=>document.getElementById(i),c=new URLSearchParams(location.search).get('c');let face='environment',pc,stream,lock;
+const cam=()=>navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:face,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+async function go(){try{$('b').disabled=true;$('m').textContent='Connecting...';stream?.getTracks().forEach(t=>t.stop());stream=await cam();$('v').srcObject=stream;$('v').hidden=false;$('v').play();
+pc?.close();pc=new RTCPeerConnection();const tr=pc.addTrack(stream.getVideoTracks()[0],stream);await pc.setLocalDescription(await pc.createOffer());
+await new Promise(r=>{if(pc.iceGatheringState==='complete')r();pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,2500)});
+const r=await fetch('/api/phone/offer?c='+c,{method:'POST',body:JSON.stringify(pc.localDescription)});if(!r.ok)throw new Error('This code has expired. Scan the new one on the laptop.');
+let a;for(let i=0;i<40&&!a;i++){await new Promise(s=>setTimeout(s,500));a=(await(await fetch('/api/phone/answer?c='+c)).json()).answer}if(!a)throw new Error('The laptop did not answer. Keep its camera screen open and try again.');
+await pc.setRemoteDescription(JSON.parse(a));pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){$('m').textContent='Connected. Stand the phone sideways under the TV, and keep this page open.';$('b').hidden=true;$('f').hidden=false}if(['failed','disconnected'].includes(pc.connectionState)){$('m').textContent='The connection dropped. Scan the code on the laptop again.';}};
+try{lock=await navigator.wakeLock?.request('screen')}catch{}}catch(e){$('m').textContent=e.name==='NotAllowedError'?'The phone blocked the camera. Allow it in the browser settings, then try again.':e.message;$('b').disabled=false;$('b').textContent='Try again'}}
+$('b').onclick=go;$('f').onclick=async()=>{face=face==='user'?'environment':'user';stream.getTracks().forEach(t=>t.stop());stream=await cam();$('v').srcObject=stream;$('v').play();pc.getSenders()[0].replaceTrack(stream.getVideoTracks()[0])};
+</script></html>

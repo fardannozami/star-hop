@@ -1,0 +1,7 @@
+node_modules/
+.env
+.cert/
+.blender/
+voice-cache/
+*.blend1
+__pycache__/

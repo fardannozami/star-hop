@@ -1,0 +1,11 @@
+<!doctype html><style>body{margin:0;background:#e6f4ff}</style><script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from '/vendor/three/examples/jsm/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),names=q.get('n').split(','),views=(q.get('v')||'180,215,0').split(',').map(Number),H=+q.get('h')||2.4,cy=+q.get('cy')||1;
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.shadowMap.enabled=true;
+const s=new T.Scene();s.background=new T.Color('#e6f4ff');s.add(new T.HemisphereLight('#fff','#c8e8c0',2.1));const d=new T.DirectionalLight('#fff4e6',1.9);d.position.set(-3,6,5);d.castShadow=true;s.add(d);
+const asp=innerWidth/innerHeight,rows=views.length,W=H*rows*asp,c=new T.OrthographicCamera(-W/2,W/2,H*rows/2,-H*rows/2,.1,100);c.position.set(0,0,30);
+const l=new GLTFLoader();
+for(let i=0;i<names.length;i++){let g;if(q.get('f')){g=(await l.loadAsync(`/assets/${q.get('f')}.glb`)).scene.getObjectByName(names[i]);g.position.set(0,0,0)}else g=(await l.loadAsync(`/assets/${names[i]}.glb`)).scene;
+views.forEach((v,j)=>{const p=new T.Group(),m=g.clone();p.add(m);p.position.set((i+.5)/names.length*W-W/2,(rows/2-j-.5)*H-cy,0);p.rotation.y=(v+180)*Math.PI/180;const t=new T.Group();t.add(p);s.add(t)})}
+r.render(s,c);document.title='ok';</script>

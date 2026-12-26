@@ -1,0 +1,19 @@
+{
+  "name": "star-hop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun server.js",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@fontsource/m-plus-rounded-1c": "^6.0.0",
+    "@fontsource/mochiy-pop-one": "^6.0.0",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

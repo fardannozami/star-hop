@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Star Hop</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffc02e' stroke='%23ffc02e' stroke-width='3' stroke-linejoin='round' d='M16 3l3.9 8.2 9 1.2-6.6 6.2 1.7 8.9-8-4.4-8 4.4 1.7-8.9L3.1 12.4l9-1.2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css"><script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js"}}</script></head>
+<body data-screen="load">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-star" viewBox="0 0 32 32"><path fill="#ffc02e" stroke="#ffc02e" stroke-width="3" stroke-linejoin="round" d="M16 3l3.9 8.2 9 1.2-6.6 6.2 1.7 8.9-8-4.4-8 4.4 1.7-8.9L3.1 12.4l9-1.2z"/></symbol>
+<g id="kid"><circle cx="50" cy="25" r="13"/><rect x="38" y="40" width="24" height="29" rx="9"/></g>
+<symbol id="i-jump" viewBox="0 0 100 120"><g fill="#fff" stroke="#fff" stroke-width="7" stroke-linecap="round"><use href="#kid" stroke-width="0"/><path fill="none" d="M44 45 26 32M56 45l18-13M42 67l-9 8 6 8M58 67l9 8-6 8"/><path fill="none" stroke-width="8" d="M22 112h56" opacity=".75"/><path fill="none" stroke-width="7" d="M12 96V70m-8 9 8-10 8 10M88 96V70m-8 9 8-10 8 10"/></g></symbol>
+<symbol id="i-reach" viewBox="0 0 100 120"><g fill="#fff" stroke="#fff" stroke-width="7" stroke-linecap="round" transform="translate(0 22)"><use href="#kid" stroke-width="0"/><path fill="none" d="M44 45 24 26V4M56 45l20-19V4M43 67v20M57 67v20"/></g><g fill="#ffe08a"><circle cx="24" cy="9" r="8"/><circle cx="76" cy="9" r="8"/></g></symbol>
+<symbol id="i-run" viewBox="0 0 100 120"><g fill="#fff" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><use href="#kid" stroke-width="0" transform="rotate(8 50 60)"/><path fill="none" d="M44 46 28 56l-8-8M56 46l14 10 9-9M43 67l-7 14-18 2M58 67l12 12-4 17"/></g></symbol>
+<symbol id="i-side" viewBox="0 0 100 120"><path fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" d="M14 60h70M56 28l32 32-32 32"/></symbol>
+</defs></svg>
+<canvas id="gl"></canvas>
+<div id="loading"><i></i></div>
+
+<form id="form" autocomplete="off"><h1>Star Hop</h1>
+<div class="big"><label for="name" data-t="name"></label><input id="name" maxlength="20" spellcheck="false"><span class="hero"><button type="button" data-hero="girl"><img alt=""></button><button type="button" data-hero="boy"><img alt=""></button></span></div>
+<fieldset><legend data-t="who"></legend><div class="who">
+<button type="button" data-who="solo"><img alt=""><span></span></button><button type="button" data-who="mama"><img alt=""><span></span></button><button type="button" data-who="hijab"><img alt=""><span></span></button><button type="button" data-who="papa"><img alt=""><span></span></button><button type="button" data-who="friendgirl"><img alt=""><span></span></button><button type="button" data-who="friendboy"><img alt=""><span></span></button></div></fieldset>
+<label class="big" id="pnameRow" hidden><span data-t="pname"></span><input id="pname" maxlength="20" spellcheck="false"></label>
+<div class="opts">
+<div><span data-t="voice"></span><div class="seg" data-k="lang"><button type="button" data-v="id">Indonesia</button><button type="button" data-v="en">English</button></div></div>
+<div><span data-t="camera"></span><div class="seg" data-k="cam"><button type="button" data-v="laptop" data-t="laptop"></button><button type="button" data-v="phone" data-t="phone"></button></div></div>
+<div><span data-t="pace"></span><div class="seg" data-k="pace"><button type="button" data-v="gentle" data-t="gentle"></button><button type="button" data-v="quick" data-t="quick"></button></div></div>
+<div><span data-t="len"></span><div class="seg" data-k="len"><button type="button" data-v="2" data-t="short"></button><button type="button" data-v="4" data-t="long"></button></div></div></div>
+<p id="err" role="alert"></p><button class="go" type="submit" data-t="start"></button><p id="vnote" role="status"></p></form>
+
+<div id="camera"><video id="video" playsinline muted></video><canvas id="pts"></canvas></div>
+<section id="stand"><p id="hint" role="status"></p><p id="kbnote"></p><p id="vnote2"></p><div class="row"><button class="soft" id="now" data-t="now"></button><button class="soft" id="kb" data-t="kb"></button><button class="soft" data-leave data-t="leave"></button></div></section>
+<div id="hold"></div>
+<div id="phone" hidden><div><div id="qr"></div><h2 data-t="phoneT"></h2><p data-t="phoneP"></p><code id="url"></code><button class="soft" data-leave data-t="leave"></button></div></div>
+
+<div id="hud"><div id="stars"><svg><use href="#i-star"/></svg><b>0</b></div><div id="track"><i></i></div></div>
+<div id="cue" data-k=""><svg viewBox="0 0 100 120"><use href="#i-jump"/></svg><b></b></div><div id="count" aria-live="assertive"></div><p id="say"></p>
+<section id="fin"><h2></h2><dl></dl><p id="again" data-t="again"></p><div class="row"><button class="soft" data-leave data-t="leave"></button></div></section>
+<div id="pause" hidden><h2 data-t="paused"></h2><button class="go" id="resume" data-t="resume"></button><button class="soft" data-leave data-t="leave"></button></div>
+<script type="module" src="/js/main.js"></script></body></html>
