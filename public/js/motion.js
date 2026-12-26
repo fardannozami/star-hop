@@ -46,28 +46,29 @@ export class Mover {
 
     // --- run: how busy are knees, body bounce and arms
     // measured as distance travelled over the last half second, so camera jitter does not look like running
-    const cur = { t, kl: rel(25), kr: rel(26), y: b.sh.y / T, wl: (b.p[15].y - b.sh.y) / T, wr: (b.p[16].y - b.sh.y) / T };
-    const legs = Math.min(b.p[25].v, b.p[26].v) > .45, m = this.moves;
+    const cur = { t, kl: rel(25), kr: rel(26), al: rel(27), ar: rel(28), y: b.sh.y / T, wl: (b.p[15].y - b.sh.y) / T, wr: (b.p[16].y - b.sh.y) / T };
+    const legs = this.legs = Math.min(b.p[25].v, b.p[26].v) > .45, feet = legs && Math.min(b.p[27].v, b.p[28].v) > .4, m = this.moves;
     if (gap > .6) { m.length = 0; this.beat = {}; }
     const q = m[m.length - 1], a = 1 - Math.exp(-dt * 22);
-    if (q) for (const n of ['kl', 'kr', 'y', 'wl', 'wr']) cur[n] = q[n] + (cur[n] - q[n]) * a;
+    if (q) for (const n of ['kl', 'kr', 'al', 'ar', 'y', 'wl', 'wr']) cur[n] = q[n] + (cur[n] - q[n]) * a;
     m.push(cur); while (t - m[0].t > .55) m.shift();
     const range = n => { let lo = 9e9, hi = -9e9; for (const e of m) { lo = Math.min(lo, e[n]); hi = Math.max(hi, e[n]); } return Math.min(hi - lo, 1.2); };
-    const e = legs ? (range('kl') + range('kr')) * 1.3 + range('y') * 1.2 : range('y') * 6 + Math.min(.12, (range('wl') + range('wr')) * .1);
+    const e = legs ? Math.max(range('kl') + range('kr'), feet ? (range('al') + range('ar')) * .8 : 0) * 1.3 + range('y') * 1.2 : range('y') * 6 + Math.min(.12, (range('wl') + range('wr')) * .1);
     this.energy += (e - this.energy) * (1 - Math.exp(-dt * 9));
-    const lift = legs ? cur.kl - cur.kr : 0, side = lift > .11 ? 1 : lift < -.11 ? -1 : 0;
+    const knees = cur.kl - cur.kr, heels = feet ? cur.al - cur.ar : 0, lift = !legs ? 0 : Math.abs(heels) > Math.abs(knees) ? heels : knees, side = lift > .09 ? 1 : lift < -.09 ? -1 : 0;
     if (side && side !== this.side) { if (this.side) this.steps++; this.side = side; }
-    // Running is a rhythm: something must keep going up and down. One wave, squat, step or hop is not running.
+    // Running or walking in place is a rhythm: something must keep going up and down. One wave, squat, step or hop is not.
+    // Slow walkers get a longer pause between steps than fast runners, so runners still stop promptly.
     const turns = (n, v, min) => {
       const s = this.beat[n] ??= { dir: 0, ext: v, at: [] };
       if (s.dir >= 0 && v > s.ext || s.dir <= 0 && v < s.ext) { if (!s.dir) { if (Math.abs(v - s.ext) > min) { s.dir = Math.sign(v - s.ext); s.ext = v; } } else s.ext = v; }
       else if (Math.abs(v - s.ext) > min) { s.dir = -s.dir || Math.sign(v - s.ext); s.ext = v; s.at.push(t); }
-      while (s.at.length && t - s.at[0] > 1.15) s.at.shift();
+      while (s.at.length && t - s.at[0] > 2.2) s.at.shift();
       return s.at;
     };
-    const beats = [turns('y', cur.y, .035), ...(legs ? [turns('l', cur.kl - cur.kr, .1), turns('kl', cur.kl, .08), turns('kr', cur.kr, .08)] : [])];
-    const start = beats.some(b => b.length >= 3), going = beats.some(b => b.length >= 2 && t - b[b.length - 1] < .65);
-    this.running = this.running ? going && this.energy > .15 : start && this.energy > .28;
+    const beats = [turns('y', cur.y, .035), ...(legs ? [turns('l', knees, .085), turns('kl', cur.kl, .08), turns('kr', cur.kr, .08), ...(feet ? [turns('a', heels, .13)] : [])] : [])];
+    const start = beats.some((b, i) => b.length >= (i ? 3 : 4)), going = beats.some(b => b.length >= 2 && t - b[b.length - 1] < clamp((b[b.length - 1] - b[0]) / (b.length - 1) * 1.7, .5, 1.1));
+    this.running = this.running ? going && this.energy > .1 : start && this.energy > .17;
 
     // --- lane
     if (duo) {                                   // two players share the room: the picture is split in three

@@ -37,7 +37,7 @@ export class Game {
       const running = P.some(p => p.in.running), seen = P.some(p => p.in.present !== false);
       this.alive = running ? .12 : Math.max(0, this.alive - dt); if (P.some(p => p.a.air)) this.alive = Math.max(this.alive, .3);
       const go = this.alive > 0; this.idle = go ? 0 : this.idle + dt;
-      if (this.idle > 1.2) { this.hud.cue('run'); if (this.idle > 2) seen ? this.s.say('run', 1, 7) : this.idle > 3 && this.s.say('lost', 1, 10); }
+      if (this.idle > 1.2) { this.hud.cue('run'); if (this.idle > 2) seen ? this.s.say(P.some(p => p.in.legs === false) ? 'knees' : 'run', 1, 7) : this.idle > 3 && this.s.say('lost', 1, 10); }
       // what is coming next?
       let slow = 1, cue = null;
       const next = this.items.filter(q => q.clear && !q.done && q.z < .4).sort((a, b) => b.z - a.z)[0];

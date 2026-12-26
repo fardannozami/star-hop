@@ -3,13 +3,13 @@ import { Tracker } from '../public/js/motion.js';
 const A = 16 / 9;
 let seed = 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - .5);
 // A stick child: x centre 0..1 (as the camera sees it, unmirrored), size = torso in frame heights
-function pose({ x = .5, size = .2, up = 0, knee = [0, 0], arms = 0, crouch = 0, noise = .004, legs = 1 }) {
+function pose({ x = .5, size = .2, up = 0, knee = [0, 0], arms = 0, crouch = 0, noise = .004, legs = 1, heel = [0, 0] }) {
   const y0 = .5 - up * size + crouch * size, S = size, n = () => rnd() * noise * 2, P = Array.from({ length: 33 }, () => ({ x, y: y0, visibility: .9 }));
   const set = (i, dx, dy, v = .95) => P[i] = { x: x + dx * S / A + n(), y: y0 + dy * S + n(), visibility: v };
   set(0, 0, -.55); for (let i = 1; i < 11; i++) set(i, 0, -.6);
   set(11, .4, 0); set(12, -.4, 0); set(23, .25, 1); set(24, -.25, 1);
   const w = arms ? -1.1 : .95, e = arms ? -.5 : .5; set(13, .5, e); set(14, -.5, e); set(15, .5, w); set(16, -.5, w);
-  set(25, .25, 1.75 - knee[0] - crouch, legs); set(26, -.25, 1.75 - knee[1] - crouch, legs); set(27, .25, 2.5 - knee[0] - crouch, legs); set(28, -.25, 2.5 - knee[1] - crouch, legs);
+  set(25, .25, 1.75 - knee[0] - crouch, legs); set(26, -.25, 1.75 - knee[1] - crouch, legs); set(27, .25, 2.5 - knee[0] - heel[0] - crouch, legs); set(28, -.25, 2.5 - knee[1] - heel[1] - crouch, legs);
   return P;
 }
 function play(tr, secs, fn, t0 = 0, fps = 30) { let j = tr.movers.map(() => 0); for (let i = 0; i < secs * fps; i++) { const t = i / fps, r = fn(t); tr.update(r, t0 + t, A).forEach((v, k) => v && j[k]++); } return j; }
@@ -59,3 +59,12 @@ test('duo: one person leaving keeps the other on their own character', () => {
   const tr = new Tracker(2, true), kid = pose({ x: .7, size: .16 }), dad = pose({ x: .3, size: .28 });
   play(tr, 1, () => [dad, kid]); tr.lock(); play(tr, 2, () => [dad], 1); expect(tr.visible(1, 3)).toBe(true); expect(tr.visible(0, 3)).toBe(false);
 });
+
+// k = knee lift, h = heel lift, in torso lengths; hz = strides per second
+const walk = (t, hz, k, h = 0) => { const s = Math.sin(t * 2 * Math.PI * hz), a = Math.max(0, s), b = Math.max(0, -s); return [pose({ knee: [a * k, b * k], heel: [a * h, b * h], up: Math.abs(s) * .015, noise: .003 })]; };
+for (const [name, hz, k, h] of [['slow walk', .8, .2, 0], ['walk with low knees', 1.1, .11, .05], ['heels only', 1.2, .02, .22], ['brisk walk', 1.6, .2, 0]])
+  for (const fps of [12, 30]) test(`walking in place counts: ${name} at ${fps} fps`, () => {
+    const tr = new Tracker(1); play(tr, 1, () => [pose({ noise: .003 })], 0, fps); play(tr, 2.2, t => walk(t, hz, k, h), 1, fps);
+    let on = 0, n = 0; for (let t = 2.2; t < 8; t += 1 / fps) { tr.update(walk(t, hz, k, h), 1 + t, A); n++; on += tr.movers[0].running; } expect(on / n).toBeGreaterThan(.97); expect(tr.movers[0].jumps).toBe(0);
+    play(tr, 1.3, () => [pose({ noise: .003 })], 9, fps); expect(tr.movers[0].running).toBe(false);
+  });

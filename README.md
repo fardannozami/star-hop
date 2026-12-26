@@ -8,7 +8,7 @@ A three-lane running game played with your whole body in front of a camera.
 - Phone over USB (scrcpy, Android 12+): start it before the game, then pick "Kamera HP" in the list.
   `sudo modprobe v4l2loopback video_nr=10 card_label="Kamera HP" exclusive_caps=1`
   `scrcpy --video-source=camera --camera-facing=back --camera-size=1280x720 --no-audio --no-playback --v4l2-sink=/dev/video10`
-- Keys: F fullscreen, Esc pause, V hide camera picture, C re-centre the lanes.
+- Keys: F fullscreen, Esc pause, V hide camera picture, C re-centre the lanes, D show what the camera reads (running, knees seen, tracking speed). The camera frame turns green while she is running or walking in place.
 - Words she says: `public/js/lines.js`. Jump sensitivity: `jump` in `public/js/motion.js` (lower = easier). Speeds: `PACE` in `public/js/game.js`.
 - Change the 3D models: edit `blender/*.py` (or open the `.blend` files), then `.blender/bin/python blender/characters.py` and `blender/props.py`. Setup: `uv venv --python 3.11 .blender && uv pip install --python .blender/bin/python bpy numpy`.
 - Music: `audio/make.py`. Tests: `bun test`; browser checks are in `dev/`.

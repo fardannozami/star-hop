@@ -26,7 +26,7 @@ function detect(v, t) {
   return f.filter(Boolean);
 }
 onmessage = async ({ data: d }) => {
-  if (d.people) { try { people = d.people; found = [null, null]; await fill(); postMessage({ ready: true }); } catch (e) { postMessage({ error: String(e?.message || e) }); } return; }
+  if (d.people) { try { people = d.people; if (d.cpu && !cpu) { cpu = true; kind = 'lite'; } found = [null, null]; await fill(); postMessage({ ready: true }); } catch (e) { postMessage({ error: String(e?.message || e) }); } return; }
   const a = performance.now(); let poses = []; try { poses = detect(d.img, d.t); } catch (e) { console.warn(e); } d.img.close();
   ms += (performance.now() - a - ms) * .1; frames++; postMessage({ poses, t: d.t, ms, kind });
   if (kind === 'full' && frames > 40 && ms > 30 && ++slow > 45) {      // slow laptop: change to the lighter model, without a gap

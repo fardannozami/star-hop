@@ -1,10 +1,11 @@
 export class Camera {
   constructor(video) { this.video = video; this.poses = []; this.ms = 0; this.people = 1; this.onframe = () => {}; }
+  /** Firefox tracks faster on the processor than on the graphics chip (measured 32 against 20 per second). ?track=cpu or ?track=gpu overrides. */
   async model() {
     this.w ??= new Worker('/js/pose-worker.js', { type: 'module' });
-    await new Promise((ok, no) => { this.w.onerror = e => no(new Error(e.message || 'tracking failed to load')); this.w.onmessage = ({ data: d }) => d.ready ? ok() : d.error && no(new Error(d.error)); this.w.postMessage({ people: this.people }); });
+    await new Promise((ok, no) => { this.w.onerror = e => no(new Error(e.message || 'tracking failed to load')); this.w.onmessage = ({ data: d }) => d.ready ? ok() : d.error && no(new Error(d.error)); this.w.postMessage({ people: this.people, cpu: (new URLSearchParams(location.search).get('track') ?? (/Firefox/.test(navigator.userAgent) ? 'cpu' : 'gpu')) === 'cpu' }); });
     this.ready = true; this.busy = false;
-    this.w.onmessage = ({ data: d }) => { this.busy = false; if (!d.poses || !this.live) return; this.poses = d.poses; this.ms = d.ms; this.kind = d.kind; this.frames = (this.frames || 0) + 1; this.onframe(d.poses, d.t / 1000, this.video.videoWidth / this.video.videoHeight); };
+    this.w.onmessage = ({ data: d }) => { this.busy = false; if (!d.poses || !this.live) return; this.poses = d.poses; this.ms = d.ms; this.kind = d.kind; this.frames = (this.frames || 0) + 1; this.next?.(); this.onframe(d.poses, d.t / 1000, this.video.videoWidth / this.video.videoHeight); };
   }
   async laptop(deviceId) {
     this.stop();
@@ -42,14 +43,14 @@ export class Camera {
   }
   loop(gen) {
     const v = this.video; let last = -1;
-    const tick = async () => {
-      if (!this.live || gen !== this.gen) return;
-      if (v.readyState >= 2 && v.currentTime !== last && !this.busy) {
-        last = v.currentTime; this.busy = true; const t = performance.now();
-        try { const img = await createImageBitmap(v, { resizeWidth: 640, resizeHeight: Math.round(640 * v.videoHeight / v.videoWidth) }); this.w.postMessage({ img, t }, [img]); } catch { this.busy = false; }
-      }
-      v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
-    }; tick();
+    const on = () => this.live && gen === this.gen;
+    // Send the newest picture as soon as the tracker is free. A picture that arrives while it is busy is picked up right after.
+    this.next = async () => {
+      if (!on() || this.busy || v.readyState < 2 || v.currentTime === last) return;
+      last = v.currentTime; this.busy = true; const t = performance.now();
+      try { const img = await createImageBitmap(v, { resizeWidth: 640, resizeHeight: Math.round(640 * v.videoHeight / v.videoWidth) }); this.w.postMessage({ img, t }, [img]); } catch { this.busy = false; }
+    };
+    const tick = () => { if (!on()) return; this.next(); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick); }; tick();
   }
   stop() { this.live = false; this.gen = (this.gen || 0) + 1; this.stream?.getTracks().forEach(t => t.stop()); this.pc?.close(); this.pc = this.stream = null; }
 }
