@@ -20,7 +20,20 @@ test('standing still is not running or jumping', () => { const tr = new Tracker(
 test('far away and noisy still counts as standing', () => { const tr = new Tracker(1); expect(play(tr, 5, () => [pose({ size: .13, noise: .0025 })])).toEqual([0]); expect(tr.movers[0].running).toBe(false); });
 test('running in place runs, counts steps, does not jump', () => { const tr = new Tracker(1); expect(play(tr, 6, t => [run(t)])).toEqual([0]); expect(tr.movers[0].running).toBe(true); expect(tr.movers[0].steps).toBeGreaterThan(20); });
 test('running works when the legs are out of the picture', () => { const tr = new Tracker(1); play(tr, 4, t => [run(t, { legs: .1 })]); expect(tr.movers[0].running).toBe(true); });
-test('stopping stops within about a second', () => { const tr = new Tracker(1); play(tr, 3, t => [run(t)]); play(tr, 1.3, () => [pose({})], 3); expect(tr.movers[0].running).toBe(false); });
+const everRuns = (secs, fn) => { const tr = new Tracker(1); let r = false; for (let i = 0; i < secs * 30; i++) { tr.update([fn(i / 30)], i / 30, A); r ||= tr.movers[0].running; } return r; };
+test('other movement is not running: wave, squat, one hop, one step, hands up, sway', () => {
+  for (const legs of [1, .1]) {
+    expect(everRuns(6, t => pose({ legs, arms: Math.sin(t * 9) > 0 }))).toBe(false);
+    expect(everRuns(5, t => pose({ legs, crouch: t > 2 && t < 3 ? .4 * Math.sin((t - 2) * Math.PI) : 0 }))).toBe(false);
+    expect(everRuns(5, t => pose({ legs, up: hop(t, 2) }))).toBe(false);
+    expect(everRuns(5, t => pose({ legs, x: t > 2 ? .5 - Math.min(.17, (t - 2) * .4) : .5, knee: [hop(t, 2), 0] }))).toBe(false);
+    expect(everRuns(6, t => pose({ legs, x: .5 + .04 * Math.sin(t * 4) }))).toBe(false);
+  }
+});
+test('running starts within 0.9 s, also slow toddler stomping and at 12 fps', () => {
+  for (const [hz, fps] of [[2.2, 30], [1.3, 30], [2.2, 12]]) { const tr = new Tracker(1), f = t => { const s = Math.sin(t * 2 * Math.PI * hz); return [pose({ knee: [Math.max(0, s) * .4, Math.max(0, -s) * .4] })]; }; play(tr, 1, () => [pose({})], 0, fps); play(tr, hz < 2 ? 1.5 : .9, f, 1, fps); expect(tr.movers[0].running).toBe(true); }
+});
+test('stopping stops within 0.8 seconds', () => { const tr = new Tracker(1); play(tr, 3, t => [run(t)]); play(tr, .8, () => [pose({})], 3); expect(tr.movers[0].running).toBe(false); });
 test('three small hops are three jumps', () => { const tr = new Tracker(1); expect(play(tr, 7, t => [pose({ up: hop(t, 2) + hop(t, 3.5) + hop(t, 5) })])).toEqual([3]); });
 test('jumping while running', () => { const tr = new Tracker(1); expect(play(tr, 7, t => { const u = hop(t, 3) + hop(t, 5); return [u ? pose({ up: u }) : run(t)]; })).toEqual([2]); });
 test('hop works at 15 fps', () => { const tr = new Tracker(1); expect(play(tr, 5, t => [pose({ up: hop(t, 2) + hop(t, 3.5) })], 0, 15)).toEqual([2]); });

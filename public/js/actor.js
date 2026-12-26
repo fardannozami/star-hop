@@ -6,8 +6,13 @@ export class Actor {
     this.m.traverse(o => { this.n[o.name] ??= o; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     this.root = this.m.children[0] || this.m; this.hipY = this.n.hips.position.y; this.S = this.root.scale.x; this.phase = Math.random() * 6; this.p = {}; this.reset();
   }
-  reset() { this.x = 0; this.y = 0; this.jump = null; this.stumble = 0; this.run = 0; this.squash = 0; this.vy = 0; this.sway = 0; this.swayV = 0; this.party = 0; this.turn.rotation.y = 0; }
+  reset() { this.x = 0; this.y = 0; this.jump = null; this.stumble = 0; this.run = 0; this.squash = 0; this.vy = 0; this.sway = 0; this.swayV = 0; this.party = 0; this.lift = 0; if (this.cloud) this.cloud.visible = false; this.turn.rotation.y = 0; }
   leap(dur = .72, h = 1.25) { this.jump = { t: 0, dur, h }; this.squash = -.6; }
+  /** Standing on a little cloud while a friend does the running. */
+  carry(on, world, dt) {
+    if (on && !this.cloud) { this.cloud = world.make('cloud'); this.g.add(this.cloud); }
+    this.lift = L(this.lift || 0, on ? 1 : 0, 1 - Math.exp(-dt * 9)); if (this.cloud) { this.cloud.visible = this.lift > .03; this.cloud.scale.setScalar(.62 * this.lift + .001); this.cloud.position.y = -.42 * this.lift; }
+  }
   get air() { return !!this.jump; }
   set(k, v, dt, sp = 16) { const c = this.p[k] ?? 0; return this.p[k] = L(c, v, 1 - Math.exp(-dt * sp)); }
   update(dt, s) {                       // s: {run 0..1, speed, tx, mover}
@@ -19,7 +24,7 @@ export class Actor {
     const sn = Math.sin(f), cs = Math.cos(f), t = performance.now() / 1000, st = this.stumble = Math.max(0, this.stumble - dt * 1.4), P = this.party;
     this.squash = L(this.squash, 0, 1 - Math.exp(-dt * 11));
     const bob = R * Math.abs(cs) * .085 * (1 - A) + (P ? Math.abs(Math.sin(t * 6)) * .22 : 0);
-    this.g.position.set(this.x, this.y + bob, 0);
+    const fl = this.lift || 0; this.g.position.set(this.x, this.y + bob + fl * (.5 + Math.sin(t * 2.6) * .05), 0);
     this.root.scale.set(S * (1 + this.squash * .10), S * (1 - this.squash * .13), S * (1 + this.squash * .10));
     const br = Math.sin(t * 2.2) * .02;
     // legs

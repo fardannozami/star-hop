@@ -29,13 +29,13 @@ export class Game {
     const p = this.players[i]; if (!p || this.state !== 'run' || p.a.air) return;
     const it = this.items.filter(q => q.k === 'jump' && !q.done && !q.clear.has(i) && -q.z < this.c.ahead && q.z < .6).sort((a, b) => b.z - a.z)[0];
     let dur = .72; if (it) { it.clear.add(i); dur = clamp((-it.z + 1.5) / (this.c.speed * .92), .72, 1.4); }
-    p.a.leap(dur, 1.3); this.s.sfx('jump', p.a.S > 1.05 ? .85 : 1.08); this.w.burst(p.a.x, .15, .3, 7, .6); this.alive = 1.4;
+    p.a.leap(dur, 1.3); this.s.sfx('jump', p.a.S > 1.05 ? .85 : 1.08); this.w.burst(p.a.x, .15, .3, 7, .6); this.alive = .3; this.v = Math.max(this.v, this.c.speed * .8);
   }
   update(dt, now) {
     const P = this.players, w = this.w; let move = 0;
     if (this.state === 'run') {
       const running = P.some(p => p.in.running), seen = P.some(p => p.in.present !== false);
-      this.alive = running ? 1.1 : Math.max(0, this.alive - dt); if (P.some(p => p.a.air)) this.alive = Math.max(this.alive, .3);
+      this.alive = running ? .12 : Math.max(0, this.alive - dt); if (P.some(p => p.a.air)) this.alive = Math.max(this.alive, .3);
       const go = this.alive > 0; this.idle = go ? 0 : this.idle + dt;
       if (this.idle > 1.2) { this.hud.cue('run'); if (this.idle > 2) seen ? this.s.say('run', 1, 7) : this.idle > 3 && this.s.say('lost', 1, 10); }
       // what is coming next?
@@ -53,7 +53,7 @@ export class Game {
       } else this.wait = 0;
       if (this.idle <= 1.2) this.hud.cue(cue);
       this.slow += (slow - this.slow) * (1 - Math.exp(-dt * 12)); this.dip = Math.max(0, this.dip - dt * 1.6);
-      const tv = go ? this.c.speed * (1 - this.dip * .6) : 0; this.v += (tv - this.v) * (1 - Math.exp(-dt * (go ? 3 : 4.5)));
+      const tv = go ? this.c.speed * (1 - this.dip * .6) : 0; this.v += (tv - this.v) * (1 - Math.exp(-dt * (go ? 3.5 : 8)));
       move = this.v * this.slow * dt; this.dist += move;
       while (this.plan.length && this.plan[0].d - this.dist < 46) this.spawn(this.plan.shift());
       const f = this.dist / this.total; w.mood = f; this.hud.progress(f);
@@ -87,11 +87,13 @@ export class Game {
       const o = p.in, lx = (o.lane - 1) * LANE, sep = this.duo ? (same ? (i === this.leftIdx() ? -.62 : .62) : 0) : 0;
       const tx = this.state === 'done' ? (this.duo ? (i ? 1 : -1) * 1.0 : 0) : lx * .82 + clamp(o.off ?? o.lane - 1, -1.15, 1.15) * LANE * .18 + sep;
       if (this.state === 'done') { p.a.party = this.party > .9 ? 1 : 0; p.a.turn.rotation.y += (Math.PI * (i ? -1 : 1) - p.a.turn.rotation.y) * (1 - Math.exp(-dt * 3)) * (this.party > .7 ? 1 : 0); }
-      p.a.update(dt, { run: clamp(moving, 0, 1), speed: this.v * Math.max(this.slow, .45), tx, mover: o.arms && this.state === 'run' ? o : null, slow: Math.max(this.slow, .22), onland: () => { this.s.sfx('land'); w.burst(p.a.x, .1, .2, 5, .5); } });
+      // whoever is not running never runs on screen: if a friend keeps the world moving, they ride along on a cloud
+      const ride = !o.running && !p.a.air && moving > .12 && (this.duo || this.state === 'done'); p.a.carry(ride, w, dt);
+      p.a.update(dt, { run: ride ? 0 : clamp(moving, 0, 1), speed: this.v * Math.max(this.slow, .45), tx, mover: o.arms && this.state === 'run' ? o : null, slow: Math.max(this.slow, .22), onland: () => { this.s.sfx('land'); w.burst(p.a.x, .1, .2, 5, .5); } });
     });
     return move;
   }
   leftIdx() { return (this.players[0].in.x ?? 0) <= (this.players[1].in.x ?? 1) ? 0 : 1; }
-  pop(q) { q.popped = true; q.done = true; q.o.visible = false; for (let i = 0; i < 5; i++) setTimeout(() => { this.s.sfx('pop', .9 + i * .07); this.w.burst((i - 2) * 1.2, 3 + (i % 2) * .5, q.z, 14, 1.1); }, i * 75); this.stars += 5; this.hud.stars(this.stars); this.s.sfx('star'); this.s.say('good', 0, 3); this.alive = Math.max(this.alive, 1.4); }
+  pop(q) { q.popped = true; q.done = true; q.o.visible = false; for (let i = 0; i < 5; i++) setTimeout(() => { this.s.sfx('pop', .9 + i * .07); this.w.burst((i - 2) * 1.2, 3 + (i % 2) * .5, q.z, 14, 1.1); }, i * 75); this.stars += 5; this.hud.stars(this.stars); this.s.sfx('star'); this.s.say('good', 0, 3); }
   finish() { this.state = 'done'; this.party = 0; this.hud.cue(null); this.s.music('menu'); this.s.sfx('fanfare'); this.s.say(this.duo ? 'duoFinish' : 'finish', 2); this.onfinish?.(); }
 }
