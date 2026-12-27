@@ -1,5 +1,6 @@
 import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight } from 'three';
 import { World } from './world.js'; import { Actor } from './actor.js'; import { Game } from './game.js'; import { Sound } from './audio.js'; import { Camera } from './camera.js'; import { Tracker } from './motion.js';
+import { route } from './worlds.js';
 import qrcode from '/vendor/qr/dist/qrcode.mjs';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const TX = {
@@ -89,7 +90,7 @@ async function begin() {
   busy = false; if (screen === 'setup' && !kb) cam.stop();
 }
 cam.onlost = () => { cam.live = false; if (screen === 'run' || screen === 'stand') { $('#say').textContent = tx('lost'); $('#say').classList.add('on'); } };
-function back() { abort?.abort(); $('#phone').hidden = true; cam.stop(); cam.source = null; busy = false; game.clear(); game.state = 'off'; tracker.unlock(); show('setup'); sound.music('menu'); cast(); pause(false); }
+function back() { abort?.abort(); $('#phone').hidden = true; cam.stop(); cam.source = null; busy = false; game.clear(); game.state = 'off'; world.travel(['candy']); tracker.unlock(); show('setup'); sound.music('menu'); cast(); pause(false); }
 $$('[data-leave]').forEach(b => b.onclick = back);
 $('#kb').onclick = () => { abort?.abort(); $('#phone').hidden = true; kb = true; cam.stop(); cam.source = null; document.body.classList.add('kb'); $('#kbnote').textContent = tx('kbon'); $('#hint').textContent = tx('hands'); $('#kb').blur(); };
 $('#now').onclick = () => countdown();
@@ -123,7 +124,7 @@ function drawCam(poses) {
 
 // ---------- flow
 async function countdown() {
-  if (screen !== 'stand' && screen !== 'done') return; hold(0); show('run'); $('#say').classList.remove('on'); game.clear(); game.state = 'off'; tracker.lock(); tracker.movers.forEach(m => { m.jumps = m.steps = 0; m.lane = 1; }); kbIn.forEach((k, i) => Object.assign(k, { lane: tracker.n > 1 ? i * 2 : 1, jumps: 0, steps: 0 })); hud.stars(0); hud.progress(0); hud.cue(null); world.mood = 0; actors.forEach(a => a.reset());
+  if (screen !== 'stand' && screen !== 'done') return; hold(0); show('run'); $('#say').classList.remove('on'); game.clear(); game.state = 'off'; tracker.lock(); tracker.movers.forEach(m => { m.jumps = m.steps = 0; m.lane = 1; }); kbIn.forEach((k, i) => Object.assign(k, { lane: tracker.n > 1 ? i * 2 : 1, jumps: 0, steps: 0 })); hud.stars(0); hud.progress(0); hud.cue(null); world.travel(route(world.route[world.at])); actors.forEach(a => a.reset());
   sound.music('run'); sound.sfx('ready'); sound.say('count', 2); const e = $('#count'), my = countdown.id = {};
   for (const n of ['3', '2', '1']) { e.textContent = n; e.className = ''; void e.offsetWidth; e.className = 'on'; sound.sfx('count'); await new Promise(r => setTimeout(r, 850)); if (screen !== 'run' || countdown.id !== my) { e.className = ''; return; } }
   e.className = ''; sound.sfx('go'); tracker.lock();

@@ -10,7 +10,8 @@ A three-lane running game played with your whole body in front of a camera.
   `scrcpy --video-source=camera --camera-facing=back --camera-size=1280x720 --no-audio --no-playback --v4l2-sink=/dev/video10`
 - Keys: F fullscreen, Esc pause, V hide camera picture, C re-centre the lanes, D show what the camera reads (running, knees seen, tracking speed). The camera frame turns green while she is running or walking in place.
 - Words she says: `public/js/lines.js`. Jump sensitivity: `jump` in `public/js/motion.js` (lower = easier). Speeds: `PACE` in `public/js/game.js`.
-- Change the 3D models: edit `blender/*.py` (or open the `.blend` files), then `.blender/bin/python blender/characters.py` and `blender/props.py`. Setup: `uv venv --python 3.11 .blender && uv pip install --python .blender/bin/python bpy numpy`.
+- Worlds: every run passes through candy, beach, snow and night in a random order, changing at each arch. Colours, scenery, obstacles and star trails: `public/js/worlds.js`.
+- Change the 3D models: edit `blender/*.py` (or open the `.blend` files), then `.blender/bin/python blender/characters.py`, `blender/props.py` and `blender/worlds.py`. Setup: `uv venv --python 3.11 .blender && uv pip install --python .blender/bin/python bpy numpy`.
 - Music: `audio/make.py`. Tests: `bun test`; browser checks are in `dev/`.
 
 Camera pictures never leave the laptop. The names typed in are sent to ElevenLabs to make the voice.
