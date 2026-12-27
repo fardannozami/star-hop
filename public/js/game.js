@@ -85,7 +85,7 @@ export class Game {
     const same = this.duo && P[0].in.lane === P[1].in.lane, moving = this.v / this.c.speed;
     P.forEach((p, i) => {
       const o = p.in, lx = (o.lane - 1) * LANE, sep = this.duo ? (same ? (i === this.leftIdx() ? -.62 : .62) : 0) : 0;
-      const tx = this.state === 'done' ? (this.duo ? (i ? 1 : -1) * 1.0 : 0) : lx * .82 + clamp(o.off ?? o.lane - 1, -1.15, 1.15) * LANE * .18 + sep;
+      const tx = this.state === 'done' ? (this.duo ? (i ? 1 : -1) * 1.0 : 0) : lx * .65 + clamp(o.off ?? o.lane - 1, -1.15, 1.15) * LANE * .35 + sep;
       if (this.state === 'done') { p.a.party = this.party > .9 ? 1 : 0; p.a.turn.rotation.y += (Math.PI * (i ? -1 : 1) - p.a.turn.rotation.y) * (1 - Math.exp(-dt * 3)) * (this.party > .7 ? 1 : 0); }
       // whoever is not running never runs on screen: if a friend keeps the world moving, they ride along on a cloud
       const ride = !o.running && !p.a.air && moving > .12 && (this.duo || this.state === 'done'); p.a.carry(ride, w, dt);

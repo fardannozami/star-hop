@@ -18,7 +18,7 @@ export class Actor {
   update(dt, s) {                       // s: {run 0..1, speed, tx, mover}
     const n = this.n, m = s.mover, S = this.S, oy = this.y, ox = this.x;
     this.run = L(this.run, s.run, 1 - Math.exp(-dt * 7)); const R = this.run;
-    this.x = L(this.x, s.tx, 1 - Math.exp(-dt * 9));
+    this.x = L(this.x, s.tx, 1 - Math.exp(-dt * 14));
     if (this.jump) { const j = this.jump; j.t += dt * (s.slow ?? 1); const p = Math.min(1, j.t / j.dur); this.y = 4 * j.h * p * (1 - p); if (p >= 1) { this.jump = null; this.y = 0; this.squash = 1; s.onland?.(); } }
     this.phase += dt * (5.5 + s.speed * .95) * (R > .05 ? 1 : 0) / Math.sqrt(S); const f = this.phase, A = this.air ? 1 : 0;
     const sn = Math.sin(f), cs = Math.cos(f), t = performance.now() / 1000, st = this.stumble = Math.max(0, this.stumble - dt * 1.4), P = this.party;
@@ -41,9 +41,9 @@ export class Actor {
     }
     const vx = (this.x - ox) / Math.max(dt, .001), lean = m && !P ? m.lean : 0;
     n.hips.position.y = this.hipY - (this.squash > 0 ? this.squash * .05 : 0);
-    n.hips.rotation.z = this.set('hz', -vx * .045 - lean * .5 * (1 - R) + Math.sin(st * 26) * st * .28, dt, 14); n.hips.rotation.y = this.set('hy', R * sn * .13 * (1 - A) - vx * .05, dt, 20);
+    n.hips.rotation.z = this.set('hz', -vx * .035 - lean * .5 * (1 - R) + Math.sin(st * 26) * st * .28, dt, 14); n.hips.rotation.y = this.set('hy', R * sn * .13 * (1 - A) - vx * .036, dt, 20);
     n.torso.rotation.x = this.set('tx', -.13 * R + br - A * .10 + st * .35, dt, 14); n.torso.rotation.y = -n.hips.rotation.y * 1.5;
-    n.head.rotation.set(.09 * R - br + (A ? .12 : 0), n.hips.rotation.y * .4, this.set('dz', vx * .03 - lean * .4 + (P ? Math.sin(t * 6) * .12 : R * sn * .045), dt, 12));
+    n.head.rotation.set(.09 * R - br + (A ? .12 : 0), n.hips.rotation.y * .4, this.set('dz', vx * .022 - lean * .4 + (P ? Math.sin(t * 6) * .12 : R * sn * .045), dt, 12));
     // springy hair and skirt
     const vy = (this.y + bob - oy) / Math.max(dt, .001) * .5; this.swayV += ((-vy * .16 - .25 * R - this.sway) * 95 - this.swayV * 9) * Math.min(dt, .03); this.sway += this.swayV * Math.min(dt, .03); this.sway = Math.max(-1.1, Math.min(1.1, this.sway));
     if (n.tailL) { n.tailR.rotation.set(-this.sway * .35 + .1 * R, 0, -this.sway * .7 - vx * .05); n.tailL.rotation.set(-this.sway * .35 + .1 * R, 0, this.sway * .7 - vx * .05); }

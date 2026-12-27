@@ -45,6 +45,32 @@ test('lanes: her right is screen right, small sway stays put', () => {
   play(tr, 1, () => [pose({ x: .5 })], 4); expect(m.lane).toBe(1);
   play(tr, 1, () => [pose({ x: .67 })], 5); expect(m.lane).toBe(0);
 });
+// d = distance in torso lengths, done in .4 s; returns seconds until the lane changes
+const stepTo = (tr, from, to, t0, size, fps, i = 0) => {
+  const m = tr.movers[i], was = m.lane; let at = null;
+  for (let n = 0; n < fps * 1.5; n++) { const t = n / fps, u = Math.min(1, t / .4), e = u * u * (3 - 2 * u); tr.update([pose({ x: .5 - (from + (to - from) * e) * size / A, size, noise: .002 })], t0 + t, A); if (at === null && m.lane !== was) at = t; }
+  return at;
+};
+for (const size of [.13, .2, .28]) for (const fps of [15, 30]) test(`a small step changes lane quickly, and back: size ${size} at ${fps} fps`, () => {
+  const tr = new Tracker(1), m = tr.movers[0]; play(tr, 1, () => [pose({ size, noise: .002 })], 0, fps); tr.lock();
+  for (const [a, b, lane] of [[0, .8, 2], [.8, 0, 1], [0, -.8, 0], [-.8, 0, 1], [0, 1.2, 2], [1.2, .2, 1]]) { const s = stepTo(tr, a, b, m.t + 1 / fps, size, fps); expect(s).not.toBe(null); expect(s).toBeLessThan(.34); expect(m.lane).toBe(lane); }
+});
+test('swaying while running does not change lane, in the middle or on the side', () => {
+  for (const fps of [15, 30]) for (const hz of [1.1, 2.2]) for (const [at, lane] of [[0, 1], [.9, 2]]) {
+    const tr = new Tracker(1), m = tr.movers[0]; play(tr, 1, () => [pose({})], 0, fps); tr.lock(); if (at) stepTo(tr, 0, at, 1, .2, fps);
+    const t0 = m.t + 1 / fps; for (let t = 0; t < 6; t += 1 / fps) { tr.update([run(t, { x: .5 - (at + .2 * Math.sin(t * 2 * Math.PI * hz)) * .2 / A })], t0 + t, A); expect(m.lane).toBe(lane); }
+  }
+});
+test('a small shift after a tracking dropout does not change lane', () => {
+  const tr = new Tracker(1), m = tr.movers[0]; play(tr, 1, () => [pose({ noise: 0 })]); tr.lock();
+  for (let i = 0; i < 20; i++) { tr.update([pose({ x: .5 - .35 * .2 / A, noise: 0 })], 1.5 + i / 30, A); expect(m.lane).toBe(1); }
+});
+test('duo: a step to the middle and back is quick and leaves the other player alone', () => {
+  const tr = new Tracker(2, true), dad = () => pose({ x: .25, size: .28 }), kid = x => pose({ x, size: .16 }), m = tr.movers[0];
+  play(tr, 1, () => [dad(), kid(.7)]); tr.lock(); expect(tr.movers.map(q => q.lane)).toEqual([0, 2]);
+  play(tr, .4, t => [dad(), kid(.7 - .17 * t / .4)], 1); expect(tr.movers.map(q => q.lane)).toEqual([1, 2]);
+  play(tr, .4, t => [dad(), kid(.53 + .17 * t / .4)], 1.4); expect(tr.movers.map(q => q.lane)).toEqual([0, 2]);
+});
 test('solo ignores a parent walking behind', () => {
   const tr = new Tracker(1); play(tr, 1, () => [pose({})]); tr.lock();
   play(tr, 3, t => [pose({ x: t / 3, size: .34 }), pose({})], 1); expect(tr.movers[0].lane).toBe(1); expect(tr.movers[0].torso).toBeLessThan(.24);

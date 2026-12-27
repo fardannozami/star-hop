@@ -16,7 +16,7 @@ export function toBody(lm, aspect) {
 export class Mover {
   constructor(opt = {}) { this.opt = { jump: .15, ...opt }; this.reset(); }
   reset() {
-    this.t = null; this.hist = []; this.moves = []; this.beat = {}; this.torso = 0; this.x = 0; this.energy = 0; this.running = false; this.lane = 1; this.center = null;
+    this.t = null; this.hist = []; this.moves = []; this.beat = {}; this.torso = 0; this.x = 0; this.vx = 0; this.energy = 0; this.running = false; this.lane = 1; this.center = null;
     this.armed = true; this.lastJump = -9; this.jumps = 0; this.steps = 0; this.side = 0; this.handsUp = false; this.arms = { R: 0, L: 0, bR: 0, bL: 0 }; this.lean = 0; this.rise = 0; this.off = 0; this.body = null; this.seenAt = -9; this.jumped = false;
   }
   calibrate() { this.center = this.x; }
@@ -25,11 +25,11 @@ export class Mover {
     this.jumped = false;
     const gap = this.t === null ? 9 : t - this.t;
     if (gap <= 0) return false;
-    if (gap > .6) { this.hist = []; this.torso = b.torso; this.x = b.x; }
+    if (gap > .6) { this.hist = []; this.torso = b.torso; this.x = b.x; this.vx = 0; }
     const dt = Math.min(gap, .1), k = 1 - Math.exp(-dt * 14);
     this.t = this.seenAt = t; this.body = b;
     this.torso += (b.torso - this.torso) * (1 - Math.exp(-dt * 1.5));
-    this.x += (b.x - this.x) * k;
+    const x0 = this.x; this.x += (b.x - this.x) * (1 - Math.exp(-dt * 25)); this.vx += ((this.x - x0) / gap - this.vx) * (1 - Math.exp(-dt * 18));
     const T = this.torso, rel = i => (b.p[i].y - b.hip.y) / T;
 
     // --- jump: shoulders AND hips must rise together, fast. (Raising arms lifts only the shoulders.)
@@ -70,17 +70,18 @@ export class Mover {
     const start = beats.some((b, i) => b.length >= (i ? 3 : 4)), going = beats.some(b => b.length >= 2 && t - b[b.length - 1] < clamp((b[b.length - 1] - b[0]) / (b.length - 1) * 1.7, .5, 1.1));
     this.running = this.running ? going && this.energy > .1 : start && this.energy > .17;
 
-    // --- lane
+    // --- lane: judged by where the body will be in a moment, so a clear step counts before it is finished
+    const ahead = this.vx * .12;
     if (duo) {                                   // two players share the room: the picture is split in three
-      const f = this.x / aspect, hy = .025, L = this.lane;
-      if (f < .385 - (L > 0 ? hy : -hy)) this.lane = 0; else if (f > .615 + (L < 2 ? hy : -hy)) this.lane = 2; else if (f > .385 + hy && f < .615 - hy) this.lane = 1;
-      this.off = clamp((f - .5) / .25, -1.3, 1.3);
+      const f = (this.x + ahead) / aspect, hy = .02, L = this.lane;
+      if (f < .4 - (L > 0 ? hy : -hy)) this.lane = 0; else if (f > .6 + (L < 2 ? hy : -hy)) this.lane = 2; else this.lane = 1;
+      this.off = clamp((this.x / aspect - .5) / .25, -1.3, 1.3);
     } else {                                     // solo: steps are measured in body sizes from her starting spot
       this.center ??= this.x;
-      const w = clamp(T * 1.8, .14 * aspect, .25 * aspect), o = this.off = clamp((this.x - this.center) / w, -1.4, 1.4);
-      if (this.lane === 1) { if (o > .55) this.lane = 2; else if (o < -.55) this.lane = 0; }
-      else if (this.lane === 2) { if (o < -.55) this.lane = 0; else if (o < .38) this.lane = 1; }
-      else if (o > .55) this.lane = 2; else if (o > -.38) this.lane = 1;
+      const w = clamp(T * 1.1, .06 * aspect, .2 * aspect), d = this.x - this.center, o = (d + ahead) / w, out = .6, back = .36; this.off = clamp(d / w, -1.4, 1.4);
+      if (this.lane === 1) { if (o > out) this.lane = 2; else if (o < -out) this.lane = 0; }
+      else if (this.lane === 2) { if (o < -out) this.lane = 0; else if (o < back) this.lane = 1; }
+      else if (o > out) this.lane = 2; else if (o > -back) this.lane = 1;
       if (this.lane === 1) this.center += (this.x - this.center) * dt * .08;   // forgive slow drifting
     }
 
